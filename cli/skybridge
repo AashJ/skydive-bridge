@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+# GUI agents may omit Homebrew and nvm from PATH.
+export PATH="${PATH:-/usr/bin:/bin}:/opt/homebrew/bin:/usr/local/bin"
+dir=$(dirname "$(realpath "$0")")
+exec node "$dir/skybridge.mjs" "$@"

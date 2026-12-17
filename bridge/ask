@@ -1,0 +1,52 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+mode=--submit
+case "${1:-}" in
+    --check|--setup|--dry-run|--draft|--chat|--jsonl|--read|--wait) mode=$1; shift ;;
+    --) shift ;;
+    -h|--help)
+        echo 'Usage: ./bridge/ask [--draft | --dry-run | --] "your instruction"'
+        echo '       ./bridge/ask --chat [initial message] | --jsonl'
+        echo '       ./bridge/ask --read | --wait "your instruction"'
+        echo '       ./bridge/ask --setup | --check'
+        echo 'Chat and JSON Lines read task titles. Skydive may retain the answers.'
+        echo '--read reads the visible Skydive overlay. --wait sends once and reads new text.'
+        echo 'Both use on-device OCR and need screen recording access for the caller.'
+        echo 'Reads standard input when no prompt is supplied.'
+        echo '--draft fills without sending. --dry-run validates and prints the prompt offline.'
+        exit 0 ;;
+    --*) echo 'Unknown option. Use -- before a prompt starting with --.' >&2; exit 1 ;;
+esac
+
+umask 077
+app="$PWD/.build/Skydive Relay.app"
+# Hold one lock across all stages so two requests cannot replace each other's drafts.
+exec 9>"$(getconf DARWIN_USER_TEMP_DIR)skydive-relay-cli.lock"
+if ! lockf -s -t 0 9; then
+    echo 'Skydive Relay is already in use. No request sent.' >&2
+    exit 1
+fi
+# Rebuilding can invalidate macOS Accessibility access. Updates are explicit.
+bin="$app/Contents/MacOS/SkydiveRelay"
+chat="$PWD/.build/SkydiveChat"
+if [ "$mode" != --read ] && [ ! -x "$bin" ]; then ./build-relay.sh; fi
+case "$mode" in
+    --check|--chat|--jsonl)
+        # Accept the old --title spelling for callers that still pass it.
+        if [ "$#" -gt 0 ] && [ "$1" = --title ]; then shift; fi
+        if [ "$mode" != --chat ] && [ "$#" -gt 0 ]; then
+            echo "$mode takes no prompt argument." >&2
+            exit 1
+        fi
+        ./build-relay.sh --chat >&2
+        if [ "$mode" = --check ]; then
+            "$chat" --check
+            exec /bin/sh ./deliver.sh --check
+        fi
+        exec "$chat" "$mode" "$@" ;;
+    --read|--wait)
+        ./build-relay.sh --reader >&2
+        exec "$PWD/.build/SkydiveReader" "$mode" "$@" ;;
+    *) exec /bin/sh ./deliver.sh "$mode" "$@" ;;
+esac

@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.signing
+
+/mcp/node_modules/
+/.codex/config.toml

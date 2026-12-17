@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skydive"
+  short_description: "Send a Mac task to Skydive and handle follow-ups"
+  default_prompt: "Use $skydive to send my request to Skydive on this Mac and bring back any questions."
