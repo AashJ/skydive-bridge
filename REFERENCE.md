@@ -110,4 +110,4 @@ Run `./bridge/test-ask.sh` to build and test in a temporary directory without co
 
 Run `npm ci --prefix mcp --ignore-scripts` and `npm test --prefix mcp` for the optional adapter. These tests use an MCP client with a simulated desktop bridge.
 
-Run `node --test cli/*.test.mjs` for the cross-process CLI tests. They use a simulated bridge and a temporary home directory.
+Run `node --test cli/*.test.mjs` for the installer and cross-process CLI tests. They use temporary home directories and a simulated bridge.
